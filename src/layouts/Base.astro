@@ -1,0 +1,170 @@
+---
+import {
+	getMenuWithCacheHint,
+	getSiteSettingsWithCacheHint,
+	getTaxonomyTermsWithCacheHint,
+} from "emdash";
+import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from "emdash/ui";
+import { createPublicPageContext } from "emdash/page";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { getThemeConfig } from "../lib/theme";
+import type { SereinThemeConfig } from "../theme.config";
+import "../styles/global.css";
+
+interface Props {
+	title?: string;
+	pageTitle?: string;
+	description?: string | null;
+	canonical?: string | null;
+	image?: string | null;
+	robots?: string | null;
+	pageType?: "website" | "article";
+	content?: { collection: string; id: string; slug?: string | null };
+	showProgressBar?: boolean;
+	themeOverride?: SereinThemeConfig;
+}
+
+const {
+	title,
+	pageTitle,
+	description,
+	canonical,
+	image,
+	robots,
+	pageType = "website",
+	content,
+	showProgressBar = false,
+	themeOverride,
+} = Astro.props;
+
+// 并行查询站点设置、分类、主菜单与主题配置，压缩 Cloudflare D1 回源延迟
+const [settingsRes, categoriesRes, menuRes, themeRes] = await Promise.all([
+	getSiteSettingsWithCacheHint(),
+	getTaxonomyTermsWithCacheHint("category", { includeCounts: false }),
+	getMenuWithCacheHint("primary"),
+	themeOverride ? Promise.resolve({ config: themeOverride, cacheHint: undefined }) : getThemeConfig(),
+]);
+
+if (Astro.cache?.enabled) {
+	Astro.cache.set(settingsRes.cacheHint);
+	Astro.cache.set(categoriesRes.cacheHint);
+	Astro.cache.set(menuRes.cacheHint);
+	if (themeRes.cacheHint) Astro.cache.set(themeRes.cacheHint as never);
+}
+
+const settings = settingsRes.data;
+const categories = categoriesRes.data ?? [];
+const menuItems = menuRes.data?.items ?? [];
+const theme = themeRes.config;
+
+const siteTitle = settings.title || "Serein";
+const fullTitle = title ? `${title} · ${siteTitle}` : siteTitle;
+const metaDescription = description ?? settings.tagline ?? undefined;
+
+const pageCtx = createPublicPageContext({
+	Astro,
+	kind: content ? "content" : "custom",
+	pageType,
+	title: fullTitle,
+	pageTitle: pageTitle ?? title ?? siteTitle,
+	description: metaDescription,
+	canonical: canonical ?? undefined,
+	image: image ?? undefined,
+	content,
+});
+
+const dayStart = theme.dayStartHour;
+const nightStart = theme.nightStartHour;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>{fullTitle}</title>
+		{metaDescription && <meta name="description" content={metaDescription} />}
+		{canonical && <link rel="canonical" href={canonical} />}
+		{image && <meta property="og:image" content={image} />}
+		{robots && <meta name="robots" content={robots} />}
+		{settings.favicon?.url && <link rel="icon" href={settings.favicon.url} />}
+		{theme.enableRss && (
+			<link
+				rel="alternate"
+				type="application/rss+xml"
+				title={`${siteTitle} RSS`}
+				href="/rss.xml"
+			/>
+		)}
+
+		<!-- 零白屏闪烁：优先读取永久手动偏好，否则按访客本地时间自动切换深浅色 -->
+		<script is:inline define:vars={{ dayStart, nightStart }}>
+			(function () {
+				try {
+					var saved = localStorage.getItem("serein-theme");
+					if (saved === "light" || saved === "dark") {
+						document.documentElement.setAttribute("data-theme", saved);
+						return;
+					}
+				} catch (e) {}
+				var h = new Date().getHours();
+				var isDay = dayStart < nightStart ? h >= dayStart && h < nightStart : h >= dayStart || h < nightStart;
+				document.documentElement.setAttribute("data-theme", isDay ? "light" : "dark");
+			})();
+		</script>
+
+		<EmDashHead page={pageCtx} />
+	</head>
+	<body>
+		<EmDashBodyStart page={pageCtx} />
+
+		{showProgressBar && theme.showReadingProgress && (
+			<div id="readingProgress" class="reading-progress" aria-hidden="true"></div>
+		)}
+
+		<Header
+			siteTitle={siteTitle}
+			logoUrl={settings.logo?.url}
+			categories={categories}
+			menuItems={menuItems}
+			social={settings.social}
+			theme={theme}
+			currentPath={Astro.url.pathname}
+		/>
+
+		<main class="container">
+			<slot />
+		</main>
+
+		<Footer siteTitle={siteTitle} tagline={settings.tagline} />
+
+		<!-- 极简深浅色手动切换（永久记住偏好，直到再次点击） -->
+		<script is:inline>
+			(function () {
+				var btn = document.getElementById("themeToggleBtn");
+				var sun = document.getElementById("themeIconSun");
+				var moon = document.getElementById("themeIconMoon");
+				if (!btn || !sun || !moon) return;
+
+				function sync() {
+					var dark = document.documentElement.getAttribute("data-theme") === "dark";
+					sun.classList.toggle("hidden", !dark);
+					moon.classList.toggle("hidden", dark);
+				}
+				sync();
+
+				btn.addEventListener("click", function () {
+					var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+					document.documentElement.setAttribute("data-theme", next);
+					try {
+						localStorage.setItem("serein-theme", next);
+					} catch (e) {}
+					sync();
+				});
+			})();
+		</script>
+
+		<EmDashBodyEnd page={pageCtx} />
+	</body>
+</html>

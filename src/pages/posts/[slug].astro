@@ -1,0 +1,193 @@
+---
+import {
+	getEmDashCollection,
+	getEmDashEntry,
+	getSeoMeta,
+	getSiteSettingsWithCacheHint,
+} from "emdash";
+import { Image, PortableText } from "emdash/ui";
+import { CommentForm, Comments } from "emdash/ui/comments";
+import Base from "../../layouts/Base.astro";
+import ArticleEnhancements from "../../components/ArticleEnhancements.astro";
+import { getThemeConfig } from "../../lib/theme";
+import { estimateReadingTime, extractToc, formatDate } from "../../lib/content";
+import { setPublicCacheHeaders } from "../../lib/cache";
+
+const { slug } = Astro.params;
+if (!slug) return Astro.rewrite("/404");
+
+const [entryRes, settingsRes, themeRes] = await Promise.all([
+	getEmDashEntry("posts", slug),
+	getSiteSettingsWithCacheHint(),
+	getThemeConfig(),
+]);
+
+// 先注册缓存提示再处理 404，保证后续发布该文章时自动清除缓存的 404
+if (Astro.cache?.enabled) {
+	Astro.cache.set(entryRes.cacheHint);
+	Astro.cache.set(settingsRes.cacheHint);
+	if (themeRes.cacheHint) Astro.cache.set(themeRes.cacheHint as never);
+}
+
+const post = entryRes.entry;
+if (!post) return Astro.rewrite("/404");
+
+const theme = themeRes.config;
+const siteTitle = settingsRes.data.title || "Serein";
+
+const seo = getSeoMeta(post, {
+	siteTitle,
+	siteUrl: Astro.url.origin,
+	path: `/posts/${slug}`,
+	defaultOgImage: post.data.featured_image?.src,
+});
+
+const dateStr = formatDate(post.data.publishedAt ?? post.data.createdAt);
+const category = post.data.terms?.category?.[0];
+const tags = post.data.terms?.tag ?? [];
+const readingTime = theme.showReadingTime
+	? estimateReadingTime(post.data.content)
+	: null;
+const toc = theme.showToc ? extractToc(post.data.content) : [];
+
+// 按需查询上一篇 / 下一篇（后台关闭则完全跳过查询，节省 D1 读取）
+let prevPost: { id: string; title: string } | null = null;
+let nextPost: { id: string; title: string } | null = null;
+
+if (theme.showPostNav) {
+	const { entries: allPosts, cacheHint: listHint } = await getEmDashCollection("posts", {
+		status: "published",
+		orderBy: { published_at: "desc" },
+		limit: 100,
+	});
+	if (Astro.cache?.enabled) Astro.cache.set(listHint);
+
+	const idx = allPosts.findIndex((p) => p.data.id === post.data.id);
+	if (idx > 0) {
+		nextPost = { id: allPosts[idx - 1].id, title: allPosts[idx - 1].data.title };
+	}
+	if (idx >= 0 && idx < allPosts.length - 1) {
+		prevPost = { id: allPosts[idx + 1].id, title: allPosts[idx + 1].data.title };
+	}
+}
+
+setPublicCacheHeaders(Astro, {
+	maxAge: 60,
+	sMaxAge: 600,
+	swr: 86400,
+	isPreview: entryRes.isPreview,
+});
+---
+
+<Base
+	title={post.data.title}
+	pageTitle={seo.title}
+	description={seo.description ?? post.data.excerpt}
+	canonical={seo.canonical}
+	image={seo.ogImage}
+	robots={seo.robots}
+	pageType="article"
+	content={{ collection: "posts", id: post.data.id, slug }}
+	showProgressBar={true}
+	themeOverride={theme}
+>
+	<div class="article-shell">
+		<a href="/" class="back-link">← 返回文章列表</a>
+
+		<article>
+			<header class="article-header">
+				<div class="post-meta">
+					{dateStr && <time datetime={dateStr}>{dateStr}</time>}
+					{dateStr && category && <span class="meta-sep">/</span>}
+					{category && (
+						<a href={`/category/${category.slug}`} class="post-category">
+							{category.label}
+						</a>
+					)}
+					{(dateStr || category) && readingTime && <span class="meta-sep">/</span>}
+					{readingTime && <span>{readingTime}</span>}
+				</div>
+
+				<h1 class="article-title" {...post.edit.title}>{post.data.title}</h1>
+
+				{post.data.excerpt && (
+					<p class="article-lead" {...post.edit.excerpt}>{post.data.excerpt}</p>
+				)}
+			</header>
+
+			{theme.showToc && toc.length > 1 && (
+				<aside class="toc-aside" aria-label="文章目录">
+					<div class="toc-title">目录 Contents</div>
+					<ul class="toc-list">
+						{toc.map((item, idx) => (
+							<li>
+								<a
+									href={`#${item.id}`}
+									class:list={["toc-link", { sub: item.level === 3, active: idx === 0 }]}
+								>
+									{item.text}
+								</a>
+							</li>
+						))}
+					</ul>
+				</aside>
+			)}
+
+			{theme.showCoverImages && post.data.featured_image && (
+				<figure class="article-cover-wrap" {...post.edit.featured_image}>
+					<Image image={post.data.featured_image} />
+					{post.data.featured_image.alt && (
+						<figcaption class="article-cover-caption">
+							{post.data.featured_image.alt}
+						</figcaption>
+					)}
+				</figure>
+			)}
+
+			<div class="prose" {...post.edit.content}>
+				{post.data.content && <PortableText value={post.data.content} />}
+			</div>
+
+			{tags.length > 0 && (
+				<div class="article-tags">
+					{tags.map((t) => (
+						<a href={`/tag/${t.slug}`} class="tag-chip"># {t.label}</a>
+					))}
+				</div>
+			)}
+
+			{theme.showPostNav && (prevPost || nextPost) && (
+				<nav class="post-nav" aria-label="上下篇文章">
+					{prevPost ? (
+						<a href={`/posts/${prevPost.id}`} class="post-nav-item prev">
+							<span class="post-nav-label">← 上一篇</span>
+							<span class="post-nav-title">{prevPost.title}</span>
+						</a>
+					) : (
+						<div></div>
+					)}
+					{nextPost && (
+						<a href={`/posts/${nextPost.id}`} class="post-nav-item next">
+							<span class="post-nav-label">下一篇 →</span>
+							<span class="post-nav-title">{nextPost.title}</span>
+						</a>
+					)}
+				</nav>
+			)}
+
+			{theme.enableComments && (
+				<section class="comments-section" aria-label="评论区">
+					<h2 class="comments-heading">评论</h2>
+					<CommentForm collection="posts" contentId={post.data.id} />
+					<Comments collection="posts" contentId={post.data.id} threaded />
+				</section>
+			)}
+		</article>
+	</div>
+
+	<ArticleEnhancements
+		showReadingProgress={theme.showReadingProgress}
+		showToc={theme.showToc && toc.length > 1}
+		enableCodeCopy={theme.enableCodeCopy}
+	/>
+</Base>

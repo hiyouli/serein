@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Serein 素序 — EmDash 极简博客主题原型 v2</title>
+
+  <!-- 零白屏闪烁：优先读取永久手动偏好，否则按访客本地时间自动切换（06:00-18:59 浅色 / 19:00-05:59 深色） -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("serein-theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.setAttribute("data-theme", saved);
+          return;
+        }
+      } catch (e) {}
+      var hour = new Date().getHours();
+      var autoTheme = hour >= 6 && hour < 19 ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", autoTheme);
+    })();
+  </script>
+
+  <style>
+    /* ==========================================================================
+       SEREIN (素序) v2 — 极简轻量原生 CSS（零外部字体依赖、零框架运行时）
+       ========================================================================== */
+    :root {
+      --bg: #f5f5f2;
+      --bg-elevated: #faf9f6;
+      --bg-subtle: #ecece7;
+      --bg-glass: rgba(245, 245, 242, 0.84);
+
+      --text-primary: #1e2022;
+      --text-secondary: #5a5f66;
+      --text-muted: #8c9197;
+
+      --border: rgba(30, 32, 34, 0.08);
+      --border-strong: rgba(30, 32, 34, 0.14);
+
+      --accent: #566b64;
+      --accent-soft: rgba(86, 107, 100, 0.10);
+
+      --shadow-md: 0 12px 32px rgba(20, 22, 24, 0.07), 0 2px 6px rgba(20, 22, 24, 0.03);
+      --shadow-lg: 0 24px 64px rgba(20, 22, 24, 0.12);
+
+      /* 精心调校的本地系统字体栈：0 KB 网络加载，中英文兼顾 */
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      --font-serif: "Iowan Old Style", "New York", Georgia, "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+      --layout-width: 940px;
+      --prose-width: 760px;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #141517;
+      --bg-elevated: #1b1d20;
+      --bg-subtle: #23262a;
+      --bg-glass: rgba(20, 21, 23, 0.84);
+
+      --text-primary: #e5e5e2;
+      --text-secondary: #9da3aa;
+      --text-muted: #697077;
+
+      --border: rgba(255, 255, 255, 0.075);
+      --border-strong: rgba(255, 255, 255, 0.14);
+
+      --accent: #8aa49b;
+      --accent-soft: rgba(138, 164, 155, 0.12);
+
+      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15.5px;
+      line-height: 1.8;
+      transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    .hidden { display: none !important; }
+
+    /* 顶部 2px 阅读进度条 */
+    .reading-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 0%;
+      height: 2px;
+      background: var(--accent);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: width 0.08s linear, opacity 0.2s ease;
+    }
+    .reading-progress.visible { opacity: 1; }
+
+    /* ==========================================================================
+       Header（扩宽至 940px，分类直接融入顶部导航）
+       ========================================================================== */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: var(--layout-width);
+      margin: 0 auto;
+      padding: 0 28px;
+      height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      min-width: 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .brand-logo {
+      height: 26px;
+      width: auto;
+      display: block;
+    }
+
+    /* 导航栏：直接承载分类 + 后台自定义菜单项 */
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-links::-webkit-scrollbar { display: none; }
+
+    .nav-link {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      position: relative;
+      padding: 6px 0;
+      white-space: nowrap;
+      transition: color 0.2s ease;
+    }
+
+    .nav-link:hover,
+    .nav-link.active {
+      color: var(--text-primary);
+    }
+
+    .nav-link.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1.5px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .nav-divider {
+      width: 1px;
+      height: 12px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .social-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .social-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .social-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .social-btn svg {
+      width: 15.5px;
+      height: 15.5px;
+      stroke-width: 1.65;
+    }
+
+    .actions-divider {
+      width: 1px;
+      height: 13px;
+      background: var(--border-strong);
+      margin: 0 6px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .icon-btn svg {
+      width: 17px;
+      height: 17px;
+      stroke-width: 1.65;
+    }
+
+    /* ==========================================================================
+       Main Container（940px 宽阔画布，移除顶部简介直入内容）
+       ========================================================================== */
+    .container {
+      width: 100%;
+      max-width: var(--layout-width);
+      margin: 0 auto;
+      padding: 40px 28px 104px;
+      flex: 1;
+    }
+
+    .view {
+      display: none;
+      animation: fadeIn 0.28s var(--ease);
+    }
+    .view.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       HOME VIEW（极简文章列表，默认无摘要，可后台开关摘要/封面图）
+       ========================================================================== */
+    .post-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .post-item {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 28px;
+      padding: 26px 0;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .post-item:first-child {
+      padding-top: 10px;
+    }
+
+    .post-item.has-cover {
+      grid-template-columns: 1fr 200px;
+      align-items: center;
+    }
+
+    /* 纯标题模式（无封面 + 无摘要）下，使用更优雅的横排杂志索引感 */
+    .post-item.compact {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 20px 0;
+    }
+
+    .post-item.compact .post-main {
+      display: flex;
+      align-items: baseline;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .post-item.compact .post-title {
+      font-size: 18px;
+      margin-bottom: 0;
+    }
+
+    .post-item.compact .post-meta {
+      margin-bottom: 0;
+      flex-shrink: 0;
+    }
+
+    .post-item:hover .post-title {
+      color: var(--accent);
+    }
+
+    .post-item:hover .post-cover-img {
+      filter: saturate(0.95);
+      transform: scale(1.02);
+    }
+
+    .post-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meta-sep { opacity: 0.45; }
+
+    .post-category {
+      font-family: var(--font-sans);
+      color: var(--text-secondary);
+    }
+
+    .post-title {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 500;
+      line-height: 1.42;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+      transition: color 0.2s ease;
+    }
+
+    .post-excerpt {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      line-height: 1.75;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .post-cover {
+      width: 200px;
+      height: 124px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .post-cover-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: saturate(0.55) contrast(0.96);
+      transition: transform 0.5s var(--ease), filter 0.35s var(--ease);
+    }
+
+    /* ==========================================================================
+       ARTICLE DETAIL VIEW（外宽 940px，正文舒适行宽 760px，TOC 静默悬浮右侧）
+       ========================================================================== */
+    .article-shell {
+      position: relative;
+      max-width: var(--prose-width);
+      margin: 0 auto;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-bottom: 32px;
+      transition: color 0.2s ease;
+    }
+    .back-link:hover { color: var(--text-primary); }
+
+    .article-header {
+      margin-bottom: 36px;
+    }
+
+    .article-title {
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 4vw, 36px);
+      font-weight: 600;
+      line-height: 1.32;
+      letter-spacing: -0.02em;
+      margin: 12px 0 18px;
+    }
+
+    .article-lead {
+      font-size: 16px;
+      color: var(--text-secondary);
+      line-height: 1.82;
+    }
+
+    .article-cover-wrap {
+      margin: 32px -40px 40px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+    }
+
+    .article-cover-wrap img {
+      width: 100%;
+      height: 400px;
+      object-fit: cover;
+      display: block;
+      filter: saturate(0.78);
+    }
+
+    .article-cover-caption {
+      padding: 10px 16px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 960px) {
+      .article-cover-wrap { margin: 28px 0 36px; }
+      .article-cover-wrap img { height: 280px; }
+    }
+
+    .prose {
+      font-size: 16px;
+      line-height: 1.9;
+    }
+
+    .prose p { margin-bottom: 22px; }
+
+    .prose h2 {
+      font-family: var(--font-serif);
+      font-size: 23px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      margin: 48px 0 18px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      scroll-margin-top: 88px;
+    }
+
+    .prose h3 {
+      font-size: 17.5px;
+      font-weight: 600;
+      margin: 32px 0 12px;
+      scroll-margin-top: 88px;
+    }
+
+    .prose blockquote {
+      margin: 28px 0;
+      padding: 4px 0 4px 20px;
+      border-left: 2px solid var(--accent);
+      color: var(--text-secondary);
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-style: italic;
+    }
+
+    .prose pre {
+      margin: 26px 0;
+      padding: 18px 20px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .prose code:not(pre code) {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--bg-subtle);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .prose ul {
+      margin: 16px 0 24px 20px;
+      color: var(--text-secondary);
+    }
+    .prose li { margin-bottom: 8px; }
+
+    /* Floating Margin TOC */
+    .toc-aside {
+      position: fixed;
+      top: 120px;
+      left: calc(50% + 440px);
+      width: 196px;
+      opacity: 0.62;
+      transition: opacity 0.25s ease;
+    }
+    .toc-aside:hover { opacity: 1; }
+
+    .toc-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .toc-list {
+      list-style: none;
+      border-left: 1px solid var(--border);
+    }
+
+    .toc-link {
+      display: block;
+      padding: 5px 0 5px 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      border-left: 2px solid transparent;
+      margin-left: -1.5px;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+    .toc-link:hover { color: var(--text-primary); }
+    .toc-link.active {
+      color: var(--accent);
+      border-left-color: var(--accent);
+      font-weight: 500;
+    }
+    .toc-link.sub { padding-left: 24px; font-size: 12.5px; }
+
+    @media (max-width: 1320px) {
+      .toc-aside {
+        position: static;
+        width: 100%;
+        opacity: 1;
+        margin: 0 0 32px;
+        padding: 16px 20px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+      }
+    }
+
+    .article-tags {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    .tag-chip {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      padding: 4px 11px;
+      border-radius: 999px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .tag-chip:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Comments */
+    .comments-section {
+      margin-top: 56px;
+      padding-top: 36px;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-heading {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 24px;
+    }
+
+    .comment-form {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      margin-bottom: 28px;
+    }
+
+    .comment-textarea {
+      width: 100%;
+      min-height: 84px;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: vertical;
+      font: inherit;
+      font-size: 14.5px;
+      color: var(--text-primary);
+    }
+    .comment-textarea::placeholder { color: var(--text-muted); }
+
+    .comment-form-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .comment-hint { font-size: 12.5px; color: var(--text-muted); }
+
+    .btn-primary {
+      background: var(--text-primary);
+      color: var(--bg);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 16px;
+      border-radius: var(--radius-sm);
+      transition: opacity 0.2s ease;
+    }
+    .btn-primary:hover { opacity: 0.86; }
+
+    .comment-item {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .comment-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .comment-author { font-size: 14px; font-weight: 500; }
+    .comment-date { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
+    .comment-body { font-size: 14.5px; color: var(--text-secondary); line-height: 1.75; }
+
+    /* ==========================================================================
+       ARCHIVE VIEW
+       ========================================================================== */
+    .archive-tags-block {
+      margin-bottom: 44px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .archive-label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .archive-year-group { margin-bottom: 44px; }
+
+    .archive-year {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .archive-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .archive-row:hover .archive-row-title { color: var(--accent); }
+
+    .archive-row-left {
+      display: flex;
+      align-items: baseline;
+      gap: 20px;
+    }
+
+    .archive-date {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .archive-row-title {
+      font-size: 15.5px;
+      transition: color 0.2s ease;
+    }
+
+    .archive-row-cat {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       Footer（左侧版权 + 右下角后台副标题 Tagline）
+       ========================================================================== */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 28px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .footer-inner {
+      max-width: var(--layout-width);
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .footer-tagline {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      opacity: 0.85;
+    }
+
+    /* ==========================================================================
+       原型专用：后台设置模拟器（正式版在 /_emdash/admin，前台无此浮窗）
+       ========================================================================== */
+    .admin-sim-fab {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 60;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px dashed var(--border-strong);
+      box-shadow: var(--shadow-md);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .admin-sim-fab:hover { color: var(--text-primary); }
+
+    .admin-sim-drawer {
+      position: fixed;
+      right: 22px;
+      bottom: 70px;
+      width: 320px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      padding: 18px;
+      z-index: 60;
+      display: none;
+    }
+    .admin-sim-drawer.open { display: block; animation: fadeIn 0.18s var(--ease); }
+
+    .sim-title { font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+    .sim-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      line-height: 1.5;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6.5px 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .switch {
+      position: relative;
+      width: 34px;
+      height: 19px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+      flex-shrink: 0;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: transform 0.2s var(--ease), background-color 0.2s ease;
+    }
+    .switch.on {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .switch.on::after {
+      transform: translateX(15px);
+      background: #ffffff;
+    }
+
+    @media (max-width: 680px) {
+      .header-inner, .container, .site-footer { padding-left: 18px; padding-right: 18px; }
+      .post-item.has-cover { grid-template-columns: 1fr; }
+      .post-cover { width: 100%; height: 186px; order: -1; }
+      .post-item.compact { flex-direction: column; gap: 6px; }
+      .post-item.compact .post-main { flex-direction: column; gap: 4px; }
+      .nav-links { gap: 16px; }
+      .header-left { gap: 18px; }
+      .social-links, .actions-divider { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 顶部阅读进度条 -->
+  <div id="readingProgress" class="reading-progress"></div>
+
+  <!-- 顶部导航（宽 940px：站点名与导航居左，右侧为极淡社交图标 + 深浅色切换） -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="#home" class="brand" id="brandLink">
+          <!-- 文字模式（读取 EmDash settings.title） -->
+          <span class="brand-text" id="brandText">
+            <span class="brand-dot"></span>
+            <span>Serein</span>
+          </span>
+          <!-- 图片模式（读取 EmDash settings.logo.url，此处用极简 SVG 模拟） -->
+          <svg class="brand-logo hidden" id="brandLogo" viewBox="0 0 118 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Serein Logo">
+            <rect x="1" y="4" width="20" height="20" rx="5" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="11" cy="14" r="3.5" fill="var(--accent)"/>
+            <text x="30" y="19.5" fill="currentColor" font-family="Georgia, serif" font-size="17" font-weight="600" letter-spacing="0.04em">SEREIN</text>
+          </svg>
+        </a>
+
+        <!-- 分类直接上顶部导航栏，居左紧接站点名 -->
+        <nav class="nav-links" id="primaryNav" aria-label="主导航">
+          <a href="#all" class="nav-link active" data-cat="all">全部</a>
+          <a href="#design" class="nav-link" data-cat="设计">设计</a>
+          <a href="#engineering" class="nav-link" data-cat="工程">工程</a>
+          <a href="#notes" class="nav-link" data-cat="随笔">随笔</a>
+          <span class="nav-divider" id="archiveNavDivider"></span>
+          <a href="#archive" class="nav-link" id="navArchive" data-view="archive">归档</a>
+        </nav>
+      </div>
+
+      <!-- 右侧：极淡单色社交图标（读取后台 settings.social，留空自动隐藏） + 深浅色模式切换 -->
+      <div class="header-actions">
+        <div class="social-links" id="socialLinks" aria-label="联系方式">
+          <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="social-btn" title="GitHub">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+              <path d="M9 18c-4.51 2-5-2-7-2" />
+            </svg>
+          </a>
+          <a href="https://x.com" target="_blank" rel="noopener noreferrer" class="social-btn" title="X">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4l11.733 16h4.267l-11.733-16z" />
+              <path d="M4 20l6.768-6.768m2.46-2.46L20 4" />
+            </svg>
+          </a>
+          <a href="mailto:hello@example.com" class="social-btn" title="Email">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="20" height="16" x="2" y="4" rx="2" />
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+            </svg>
+          </a>
+        </div>
+
+        <span class="actions-divider" id="socialDivider"></span>
+
+        <button class="icon-btn" id="themeToggleBtn" title="切换深浅色模式（手动切换将永久记住）" aria-label="切换深浅色模式">
+          <svg id="themeIconSun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" stroke-linecap="round" />
+          </svg>
+          <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== VIEW 1: HOME（已移除顶部简介，直入干净列表） ==================== -->
+    <section id="view-home" class="view active">
+      <div class="post-list" id="postList"></div>
+    </section>
+
+    <!-- ==================== VIEW 2: ARTICLE DETAIL ==================== -->
+    <section id="view-article" class="view">
+      <div class="article-shell">
+        <a href="#home" class="back-link" id="backHomeBtn">← 返回文章列表</a>
+
+        <article>
+          <header class="article-header">
+            <div class="post-meta">
+              <span>2026-11-24</span>
+              <span class="meta-sep">/</span>
+              <span class="post-category">设计</span>
+              <span class="meta-sep reading-time-meta">/</span>
+              <span class="reading-time-meta">约 5 分钟阅读</span>
+            </div>
+            <h1 class="article-title">克制的界面：为什么低饱和与留白能带来持久的质感</h1>
+            <p class="article-lead">
+              真正耐看的设计往往不是靠堆砌视觉效果实现的，而是通过减少干扰、精准控制灰阶与呼吸感，让内容本身成为主角。
+            </p>
+          </header>
+
+          <!-- Floating / Responsive TOC -->
+          <aside class="toc-aside" id="articleToc">
+            <div class="toc-title">目录 Contents</div>
+            <ul class="toc-list">
+              <li><a href="#sec-1" class="toc-link active">一、从减法开始的质感</a></li>
+              <li><a href="#sec-2" class="toc-link">二、低饱和色彩与昼夜适配</a></li>
+              <li><a href="#sec-2-1" class="toc-link sub">零闪烁时间感知主题</a></li>
+              <li><a href="#sec-3" class="toc-link">三、为 Cloudflare 边缘网络瘦身</a></li>
+            </ul>
+          </aside>
+
+          <!-- Toggleable Cover Image -->
+          <figure class="article-cover-wrap" id="articleCover">
+            <img
+              src="https://images.unsplash.com/photo-1507652313519-d4e9174996dd?auto=format&fit=crop&w=1400&q=80"
+              alt="静谧建筑与光影"
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption class="article-cover-caption">柔和的自然光影与建筑留白 —— 封面图可在 EmDash 后台一键关闭。</figcaption>
+          </figure>
+
+          <div class="prose">
+            <h2 id="sec-1">一、从减法开始的质感</h2>
+            <p>
+              当首页去掉冗余的自我介绍、搜索框和装饰性卡片后，读者的注意力会在进入页面的第一秒直接落在文字标题上。配合 <code>940px</code> 的舒展页面宽度，整个站点呈现出独立出版物般的从容秩序。
+            </p>
+
+            <blockquote>
+              “好的排版应当像一块擦拭干净的玻璃，你几乎意识不到它的存在，却能毫无阻碍地看清文字背后的思想。”
+            </blockquote>
+
+            <h2 id="sec-2">二、低饱和色彩与昼夜适配</h2>
+            <p>
+              纯白配纯黑在长时间阅读时对比度过于锐利。我们采用矿石浅灰白（<code>#F5F5F2</code>）与石墨炭黑（<code>#1E2022</code>），并仅以一抹克制的莫兰迪青灰（<code>#566B64</code>）作为交互点缀。
+            </p>
+
+            <h3 id="sec-2-1">零闪烁时间感知主题</h3>
+            <p>
+              首次访问时，脚本在首帧渲染前根据访客本地时间自动选择浅色（06:00–18:59）或深色（19:00–05:59）；一旦访客手动点击右上角切换，偏好将通过 <code>localStorage</code> 永久记住，直到下次手动更改。
+            </p>
+
+            <pre><code>// 仅 ~260 字节的零闪烁首屏主题脚本
+const saved = localStorage.getItem("serein-theme");
+const hour = new Date().getHours();
+const theme = saved || (hour >= 6 && hour < 19 ? "light" : "dark");
+document.documentElement.setAttribute("data-theme", theme);</code></pre>
+
+            <h2 id="sec-3">三、为 Cloudflare 边缘网络瘦身</h2>
+            <ul>
+              <li>零外部字体请求：系统级衬线/无衬线字体栈，首屏加载 0 KB 字体阻塞。</li>
+              <li>零前端框架运行时：纯 Astro SSR 输出 + 轻量原生 CSS，极速响应。</li>
+              <li>后台按需开关：在 EmDash 后台关闭的功能，服务端直接不渲染对应模块。</li>
+            </ul>
+          </div>
+
+          <div class="article-tags" id="articleTags">
+            <a href="#archive" class="tag-chip" data-view="archive"># 极简设计</a>
+            <a href="#archive" class="tag-chip" data-view="archive"># Cloudflare</a>
+            <a href="#archive" class="tag-chip" data-view="archive"># EmDash</a>
+          </div>
+
+          <section class="comments-section" id="commentsSection">
+            <div class="section-heading">评论 · 2</div>
+            <div class="comment-form">
+              <textarea class="comment-textarea" placeholder="写下你的想法…（正式主题中将直接对接 EmDash 内置评论组件）"></textarea>
+              <div class="comment-form-footer">
+                <span class="comment-hint">支持 Markdown · 审核后展示</span>
+                <button class="btn-primary" type="button" onclick="alert('原型演示：正式版将调用 EmDash <CommentForm />。')">发布评论</button>
+              </div>
+            </div>
+            <div class="comment-item">
+              <div class="comment-header">
+                <span class="comment-author">林屿</span>
+                <span class="comment-date">2026-11-25</span>
+              </div>
+              <p class="comment-body">扩宽到 940px 且去掉首页简介之后，打开瞬间清爽太多了！</p>
+            </div>
+            <div class="comment-item">
+              <div class="comment-header">
+                <span class="comment-author">Chen</span>
+                <span class="comment-date">2026-11-26</span>
+              </div>
+              <p class="comment-body">晚上打开自动进深色模式，很舒服。</p>
+            </div>
+          </section>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: ARCHIVE ==================== -->
+    <section id="view-archive" class="view">
+      <div class="archive-tags-block">
+        <div class="archive-label">Tags · 标签</div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <span class="tag-chip"># 极简设计 (3)</span>
+          <span class="tag-chip"># Cloudflare (2)</span>
+          <span class="tag-chip"># EmDash (2)</span>
+          <span class="tag-chip"># 排版美学 (2)</span>
+          <span class="tag-chip"># 随笔 (1)</span>
+        </div>
+      </div>
+
+      <div class="archive-year-group">
+        <h2 class="archive-year">2026</h2>
+        <div class="archive-row" data-open-article>
+          <div class="archive-row-left">
+            <span class="archive-date">11-24</span>
+            <span class="archive-row-title">克制的界面：为什么低饱和与留白能带来持久的质感</span>
+          </div>
+          <span class="archive-row-cat">设计</span>
+        </div>
+        <div class="archive-row" data-open-article>
+          <div class="archive-row-left">
+            <span class="archive-date">11-10</span>
+            <span class="archive-row-title">在 Cloudflare 上运行 EmDash：边缘 SSR 博客实践</span>
+          </div>
+          <span class="archive-row-cat">工程</span>
+        </div>
+        <div class="archive-row" data-open-article>
+          <div class="archive-row-left">
+            <span class="archive-date">10-18</span>
+            <span class="archive-row-title">建立自己的数字花园：写作节奏与信息降噪</span>
+          </div>
+          <span class="archive-row-cat">随笔</span>
+        </div>
+        <div class="archive-row" data-open-article>
+          <div class="archive-row-left">
+            <span class="archive-date">09-05</span>
+            <span class="archive-row-title">中英文混排的微调细节：字距、行高与字体回退</span>
+          </div>
+          <span class="archive-row-cat">设计</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 页脚：左侧版权 + 右下角后台副标题（Tagline） -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>© 2026 Serein</span>
+      <span class="footer-tagline">在低噪与留白之间，记录思考、技术与生活碎片。</span>
+    </div>
+  </footer>
+
+  <!-- 仅用于原型验收的“后台设置模拟器”（正式版位于 /_emdash/admin，前台不会出现此按钮） -->
+  <button class="admin-sim-fab" id="simFab">⚙ 模拟后台设置（仅原型可见）</button>
+  <div class="admin-sim-drawer" id="simDrawer">
+    <div class="sim-title">EmDash 后台主题设置（模拟）</div>
+    <div class="sim-note">正式版此面板位于 <code>/_emdash/admin</code> 后台，前台访客完全不可见。</div>
+    <div id="toggleList"></div>
+  </div>
+
+  <script>
+    const POSTS = [
+      {
+        title: "克制的界面：为什么低饱和与留白能带来持久的质感",
+        excerpt: "真正耐看的设计往往不是靠堆砌视觉效果实现的，而是通过减少干扰、精准控制灰阶与呼吸感，让内容本身成为主角。",
+        date: "2026-11-24",
+        category: "设计",
+        readingTime: "5 分钟阅读",
+        cover: "https://images.unsplash.com/photo-1507652313519-d4e9174996dd?auto=format&fit=crop&w=640&q=75"
+      },
+      {
+        title: "在 Cloudflare 上运行 EmDash：边缘 SSR 博客实践",
+        excerpt: "结合 Astro Live Collections 与 Cloudflare Workers 缓存提示，让动态 CMS 拥有接近静态站点的首屏响应速度。",
+        date: "2026-11-10",
+        category: "工程",
+        readingTime: "7 分钟阅读",
+        cover: "https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&w=640&q=75"
+      },
+      {
+        title: "建立自己的数字花园：写作节奏与信息降噪",
+        excerpt: "当社交媒体越来越嘈杂，一个只属于自己的静谧角落，反而能让人重新找回缓慢思考和长期记录的乐趣。",
+        date: "2026-10-18",
+        category: "随笔",
+        readingTime: "4 分钟阅读",
+        cover: "https://images.unsplash.com/photo-1449247709967-d4461a6a6103?auto=format&fit=crop&w=640&q=75"
+      },
+      {
+        title: "中英文混排的微调细节：字距、行高与字体回退",
+        excerpt: "探讨中文衬线体与西文人文无衬线体在不同操作系统下的渲染差异，以及如何用极简 CSS 保持视觉一致。",
+        date: "2026-09-05",
+        category: "设计",
+        readingTime: "6 分钟阅读",
+        cover: "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=640&q=75"
+      }
+    ];
+
+    // 模拟 EmDash 后台的主题开关（默认摘要关闭，其余按需启停）
+    const adminSettings = {
+      logoAsImage:     { label: "站点名称使用 Logo 图片", enabled: false },
+      showSocialLinks: { label: "右侧显示社交联系图标", enabled: true },
+      showExcerpt:     { label: "列表显示文章内容摘要", enabled: false },
+      showCoverImages: { label: "显示文章封面图", enabled: true },
+      showToc:         { label: "文章页目录（TOC）", enabled: true },
+      readingProgress: { label: "文章页顶部阅读进度条", enabled: true },
+      showReadingTime: { label: "显示阅读时长估算", enabled: true },
+      showArchiveNav:  { label: "顶部导航显示「归档」", enabled: true },
+      enableComments:  { label: "开启文章评论区", enabled: true },
+    };
+
+    let activeView = "home";
+    let activeCategory = "all";
+
+    function renderPosts() {
+      const list = document.getElementById("postList");
+      const filtered = activeCategory === "all"
+        ? POSTS
+        : POSTS.filter((p) => p.category === activeCategory);
+
+      const showCover = adminSettings.showCoverImages.enabled;
+      const showExcerpt = adminSettings.showExcerpt.enabled;
+      const showTime = adminSettings.showReadingTime.enabled;
+      const isCompact = !showCover && !showExcerpt;
+
+      list.innerHTML = filtered.map((post) => {
+        if (isCompact) {
+          return `
+            <article class="post-item compact" data-open-article>
+              <div class="post-main">
+                <div class="post-meta">
+                  <span>${post.date}</span>
+                </div>
+                <h2 class="post-title">${post.title}</h2>
+              </div>
+              <div class="post-meta">
+                <span class="post-category">${post.category}</span>
+                ${showTime ? `<span class="meta-sep">/</span><span>${post.readingTime}</span>` : ""}
+              </div>
+            </article>
+          `;
+        }
+        return `
+          <article class="post-item ${showCover ? "has-cover" : ""}" data-open-article>
+            <div>
+              <div class="post-meta">
+                <span>${post.date}</span>
+                <span class="meta-sep">/</span>
+                <span class="post-category">${post.category}</span>
+                ${showTime ? `<span class="meta-sep">/</span><span>${post.readingTime}</span>` : ""}
+              </div>
+              <h2 class="post-title">${post.title}</h2>
+              ${showExcerpt ? `<p class="post-excerpt">${post.excerpt}</p>` : ""}
+            </div>
+            ${showCover ? `
+              <div class="post-cover">
+                <img class="post-cover-img" src="${post.cover}" alt="${post.title}" loading="lazy" decoding="async" />
+              </div>
+            ` : ""}
+          </article>
+        `;
+      }).join("");
+
+      list.querySelectorAll("[data-open-article]").forEach((el) => {
+        el.addEventListener("click", () => switchView("article"));
+      });
+    }
+
+    function applyAdminSettings() {
+      document.getElementById("brandText").classList.toggle("hidden", adminSettings.logoAsImage.enabled);
+      document.getElementById("brandLogo").classList.toggle("hidden", !adminSettings.logoAsImage.enabled);
+      document.getElementById("socialLinks").classList.toggle("hidden", !adminSettings.showSocialLinks.enabled);
+      document.getElementById("socialDivider").classList.toggle("hidden", !adminSettings.showSocialLinks.enabled);
+      document.getElementById("articleToc").classList.toggle("hidden", !adminSettings.showToc.enabled);
+      document.getElementById("articleCover").classList.toggle("hidden", !adminSettings.showCoverImages.enabled);
+      document.getElementById("commentsSection").classList.toggle("hidden", !adminSettings.enableComments.enabled);
+      document.getElementById("navArchive").classList.toggle("hidden", !adminSettings.showArchiveNav.enabled);
+      document.getElementById("archiveNavDivider").classList.toggle("hidden", !adminSettings.showArchiveNav.enabled);
+      document.querySelectorAll(".reading-time-meta").forEach((el) => {
+        el.classList.toggle("hidden", !adminSettings.showReadingTime.enabled);
+      });
+      if (!adminSettings.showArchiveNav.enabled && activeView === "archive") {
+        switchView("home");
+      }
+      updateReadingProgress();
+      renderPosts();
+    }
+
+    function switchView(viewName) {
+      activeView = viewName;
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      document.getElementById(`view-${viewName}`).classList.add("active");
+      updateNavActive();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      updateReadingProgress();
+    }
+
+    function updateNavActive() {
+      document.querySelectorAll("#primaryNav .nav-link").forEach((a) => {
+        if (activeView === "archive") {
+          a.classList.toggle("active", a.dataset.view === "archive");
+        } else if (activeView === "home") {
+          a.classList.toggle("active", a.dataset.cat === activeCategory);
+        } else {
+          a.classList.remove("active");
+        }
+      });
+    }
+
+    // 顶部导航点击：直接切换分类或归档
+    document.querySelectorAll("#primaryNav [data-cat]").forEach((link) => {
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+        activeCategory = link.dataset.cat;
+        switchView("home");
+        renderPosts();
+      });
+    });
+
+    document.querySelectorAll("[data-view='archive']").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        switchView("archive");
+      });
+    });
+
+    document.getElementById("brandLink").addEventListener("click", (e) => {
+      e.preventDefault();
+      activeCategory = "all";
+      switchView("home");
+      renderPosts();
+    });
+
+    document.getElementById("backHomeBtn").addEventListener("click", (e) => {
+      e.preventDefault();
+      switchView("home");
+    });
+
+    document.querySelectorAll("#view-archive [data-open-article]").forEach((el) => {
+      el.addEventListener("click", () => switchView("article"));
+    });
+
+    // 深浅色切换：手动点击后永久记住
+    function syncThemeIcons() {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      document.getElementById("themeIconSun").classList.toggle("hidden", !isDark);
+      document.getElementById("themeIconMoon").classList.toggle("hidden", isDark);
+    }
+    syncThemeIcons();
+
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme");
+      const next = current === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("serein-theme", next); } catch (e) {}
+      syncThemeIcons();
+    });
+
+    // 阅读进度条 + TOC 高亮
+    function updateReadingProgress() {
+      const bar = document.getElementById("readingProgress");
+      if (activeView !== "article" || !adminSettings.readingProgress.enabled) {
+        bar.classList.remove("visible");
+        bar.style.width = "0%";
+        return;
+      }
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0;
+      bar.style.width = `${pct}%`;
+      bar.classList.toggle("visible", scrollTop > 20);
+
+      const ids = ["sec-1", "sec-2", "sec-2-1", "sec-3"];
+      let current = ids[0];
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 130) current = id;
+      }
+      document.querySelectorAll(".toc-link").forEach((link) => {
+        link.classList.toggle("active", link.getAttribute("href") === `#${current}`);
+      });
+    }
+    window.addEventListener("scroll", updateReadingProgress, { passive: true });
+
+    // 原型后台模拟器渲染
+    function renderSimToggles() {
+      const box = document.getElementById("toggleList");
+      box.innerHTML = Object.entries(adminSettings).map(([key, item]) => `
+        <div class="toggle-row">
+          <span>${item.label}</span>
+          <button class="switch ${item.enabled ? "on" : ""}" data-key="${key}" aria-pressed="${item.enabled}"></button>
+        </div>
+      `).join("");
+
+      box.querySelectorAll("[data-key]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.key;
+          adminSettings[k].enabled = !adminSettings[k].enabled;
+          btn.classList.toggle("on", adminSettings[k].enabled);
+          btn.setAttribute("aria-pressed", String(adminSettings[k].enabled));
+          applyAdminSettings();
+        });
+      });
+    }
+
+    document.getElementById("simFab").addEventListener("click", () => {
+      document.getElementById("simDrawer").classList.toggle("open");
+    });
+
+    renderSimToggles();
+    applyAdminSettings();
+  </script>
+</body>
+</html>

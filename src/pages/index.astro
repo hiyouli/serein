@@ -1,0 +1,35 @@
+---
+import { getEmDashCollection, getSiteSettingsWithCacheHint } from "emdash";
+import Base from "../layouts/Base.astro";
+import PostList from "../components/PostList.astro";
+import { getThemeConfig } from "../lib/theme";
+import { setPublicCacheHeaders } from "../lib/cache";
+
+const cursor = Astro.url.searchParams.get("cursor") ?? undefined;
+
+const [settingsRes, themeRes] = await Promise.all([
+	getSiteSettingsWithCacheHint(),
+	getThemeConfig(),
+]);
+
+const perPage = Number(settingsRes.data.postsPerPage) || 15;
+
+const { entries: posts, nextCursor, cacheHint } = await getEmDashCollection("posts", {
+	status: "published",
+	orderBy: { published_at: "desc" },
+	limit: perPage,
+	cursor,
+});
+
+if (Astro.cache?.enabled) {
+	Astro.cache.set(settingsRes.cacheHint);
+	Astro.cache.set(cacheHint);
+	if (themeRes.cacheHint) Astro.cache.set(themeRes.cacheHint as never);
+}
+
+setPublicCacheHeaders(Astro, { maxAge: 60, sMaxAge: 300, swr: 86400 });
+---
+
+<Base themeOverride={themeRes.config}>
+	<PostList posts={posts} theme={themeRes.config} nextCursor={nextCursor} />
+</Base>

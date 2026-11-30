@@ -1,0 +1,242 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"meta": {
+		"name": "Serein 素序",
+		"description": "静谧低饱和风 EmDash 个人博客主题，专为 Cloudflare 边缘部署极致瘦身",
+		"author": "Serein Theme"
+	},
+	"settings": {
+		"title": "Serein",
+		"tagline": "在低噪与留白之间，记录思考、技术与生活碎片。",
+		"postsPerPage": 15,
+		"social": {
+			"github": "https://github.com/",
+			"x": "",
+			"email": "hello@example.com"
+		}
+	},
+	"collections": [
+		{
+			"slug": "posts",
+			"label": "文章",
+			"labelSingular": "文章",
+			"supports": ["drafts", "revisions", "seo"],
+			"commentsEnabled": true,
+			"fields": [
+				{ "slug": "title", "label": "标题", "type": "string", "required": true },
+				{ "slug": "featured_image", "label": "封面图", "type": "image" },
+				{ "slug": "excerpt", "label": "摘要", "type": "text" },
+				{ "slug": "content", "label": "正文", "type": "portableText" }
+			]
+		},
+		{
+			"slug": "pages",
+			"label": "单页",
+			"labelSingular": "单页",
+			"supports": ["drafts", "seo"],
+			"fields": [
+				{ "slug": "title", "label": "标题", "type": "string", "required": true },
+				{ "slug": "content", "label": "正文", "type": "portableText" }
+			]
+		},
+		{
+			"slug": "theme_settings",
+			"label": "主题设置",
+			"labelSingular": "主题设置",
+			"supports": ["drafts"],
+			"fields": [
+				{ "slug": "title", "label": "配置名称", "type": "string", "required": true },
+				{
+					"slug": "nav_mode",
+					"label": "顶部导航模式",
+					"type": "select",
+					"validation": {
+						"options": ["auto_categories", "menu_only"]
+					}
+				},
+				{ "slug": "show_archive_in_nav", "label": "顶部导航显示「归档」", "type": "boolean" },
+				{ "slug": "show_excerpt", "label": "列表显示文章摘要", "type": "boolean" },
+				{ "slug": "show_cover_images", "label": "显示文章封面图", "type": "boolean" },
+				{ "slug": "show_toc", "label": "文章页显示目录（TOC）", "type": "boolean" },
+				{ "slug": "show_reading_progress", "label": "文章页顶部阅读进度条", "type": "boolean" },
+				{ "slug": "show_reading_time", "label": "显示阅读时长估算", "type": "boolean" },
+				{ "slug": "enable_comments", "label": "开启文章评论区", "type": "boolean" },
+				{ "slug": "enable_rss", "label": "静默启用 /rss.xml 订阅源", "type": "boolean" },
+				{ "slug": "show_post_nav", "label": "文章底部显示上一篇/下一篇", "type": "boolean" },
+				{ "slug": "enable_code_copy", "label": "代码块悬停复制按钮", "type": "boolean" },
+				{ "slug": "day_start_hour", "label": "自动浅色开始时间（0-23）", "type": "integer" },
+				{ "slug": "night_start_hour", "label": "自动深色开始时间（0-23）", "type": "integer" }
+			]
+		}
+	],
+	"taxonomies": [
+		{
+			"name": "category",
+			"label": "分类",
+			"labelSingular": "分类",
+			"hierarchical": true,
+			"collections": ["posts"],
+			"terms": [
+				{ "slug": "design", "label": "设计" },
+				{ "slug": "engineering", "label": "工程" },
+				{ "slug": "notes", "label": "随笔" }
+			]
+		},
+		{
+			"name": "tag",
+			"label": "标签",
+			"labelSingular": "标签",
+			"hierarchical": false,
+			"collections": ["posts"],
+			"terms": [
+				{ "slug": "minimalism", "label": "极简设计" },
+				{ "slug": "cloudflare", "label": "Cloudflare" },
+				{ "slug": "emdash", "label": "EmDash" }
+			]
+		}
+	],
+	"menus": [
+		{
+			"name": "primary",
+			"label": "顶部主菜单",
+			"items": [
+				{ "type": "custom", "label": "关于", "url": "/pages/about" }
+			]
+		}
+	],
+	"content": {
+		"theme_settings": [
+			{
+				"id": "theme-default",
+				"slug": "default",
+				"status": "published",
+				"data": {
+					"title": "默认主题开关",
+					"nav_mode": "auto_categories",
+					"show_archive_in_nav": true,
+					"show_excerpt": false,
+					"show_cover_images": true,
+					"show_toc": true,
+					"show_reading_progress": true,
+					"show_reading_time": true,
+					"enable_comments": true,
+					"enable_rss": true,
+					"show_post_nav": true,
+					"enable_code_copy": true,
+					"day_start_hour": 6,
+					"night_start_hour": 19
+				}
+			}
+		],
+		"pages": [
+			{
+				"id": "page-about",
+				"slug": "about",
+				"status": "published",
+				"data": {
+					"title": "关于",
+					"content": [
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "这里是我的个人博客，运行在 Cloudflare Workers 与 EmDash CMS 之上。你可以在后台「单页」中随时编辑本页内容。"
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"posts": [
+			{
+				"id": "post-minimalist-interface",
+				"slug": "minimalist-interface",
+				"status": "published",
+				"data": {
+					"title": "克制的界面：为什么低饱和与留白能带来持久的质感",
+					"excerpt": "真正耐看的设计往往不是靠堆砌视觉效果实现的，而是通过减少干扰、精准控制灰阶与呼吸感，让内容本身成为主角。",
+					"content": [
+						{
+							"_type": "block",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "一、从减法开始的质感" }]
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "高级感的核心从来不是昂贵的装饰，而是秩序与克制。统一的字号阶梯、1px 极细分割线与舒适的阅读行宽，能让文字在屏幕上呈现出独立出版物般的沉静气质。"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"style": "blockquote",
+							"children": [
+								{
+									"_type": "span",
+									"text": "好的排版应当像一块擦拭干净的玻璃，你几乎意识不到它的存在，却能毫无阻碍地看清文字背后的思想。"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "二、为 Cloudflare 边缘网络瘦身" }]
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "本主题前台零 React 运行时、零外部字体阻塞、零冗余搜索查询，并全面接入 EmDash 缓存提示与 Cloudflare CDN 边缘缓存。"
+								}
+							]
+						}
+					]
+				},
+				"taxonomies": {
+					"category": ["design"],
+					"tag": ["minimalism", "emdash"]
+				}
+			},
+			{
+				"id": "post-cloudflare-emdash",
+				"slug": "cloudflare-emdash-practice",
+				"status": "published",
+				"data": {
+					"title": "在 Cloudflare 上运行 EmDash：边缘 SSR 博客实践",
+					"excerpt": "结合 Astro Live Collections、D1 查询合并与 Cloudflare 全球 CDN，让动态 CMS 拥有接近静态站点的响应速度。",
+					"content": [
+						{
+							"_type": "block",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "边缘缓存与 D1 额度优化" }]
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "在 Cloudflare 免费套餐上，合理的 s-maxage 与 stale-while-revalidate 响应头可以让绝大多数访客直接命中全球 CDN 边缘节点，大幅降低 Workers 与 D1 消耗。"
+								}
+							]
+						}
+					]
+				},
+				"taxonomies": {
+					"category": ["engineering"],
+					"tag": ["cloudflare", "emdash"]
+				}
+			}
+		]
+	}
+}

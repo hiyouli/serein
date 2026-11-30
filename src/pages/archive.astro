@@ -1,0 +1,87 @@
+---
+import {
+	getEmDashCollection,
+	getTaxonomyTermsWithCacheHint,
+} from "emdash";
+import Base from "../layouts/Base.astro";
+import { getThemeConfig } from "../lib/theme";
+import { formatMonthDay } from "../lib/content";
+import { setPublicCacheHeaders } from "../lib/cache";
+
+const [postsRes, tagsRes, themeRes] = await Promise.all([
+	getEmDashCollection("posts", {
+		status: "published",
+		orderBy: { published_at: "desc" },
+		limit: 200,
+	}),
+	getTaxonomyTermsWithCacheHint("tag", { includeCounts: true }),
+	getThemeConfig(),
+]);
+
+if (Astro.cache?.enabled) {
+	Astro.cache.set(postsRes.cacheHint);
+	Astro.cache.set(tagsRes.cacheHint);
+	if (themeRes.cacheHint) Astro.cache.set(themeRes.cacheHint as never);
+}
+
+const tags = tagsRes.data ?? [];
+
+// 按年份分组
+const grouped = new Map<string, typeof postsRes.entries>();
+for (const post of postsRes.entries) {
+	const d = post.data.publishedAt ?? post.data.createdAt;
+	const year = d ? String(new Date(d).getFullYear()) : "未归类";
+	const list = grouped.get(year) ?? [];
+	list.push(post);
+	grouped.set(year, list);
+}
+
+const years = Array.from(grouped.keys()).sort((a, b) => b.localeCompare(a));
+
+setPublicCacheHeaders(Astro, { maxAge: 60, sMaxAge: 600, swr: 86400 });
+---
+
+<Base title="归档" themeOverride={themeRes.config}>
+	{tags.length > 0 && (
+		<section class="archive-tags-block" aria-label="标签列表">
+			<div class="archive-label">Tags · 标签</div>
+			<div class="archive-tags-list">
+				{tags.map((tag) => (
+					<a href={`/tag/${tag.slug}`} class="tag-chip">
+						# {tag.label}
+						{typeof tag.count === "number" ? ` (${tag.count})` : ""}
+					</a>
+				))}
+			</div>
+		</section>
+	)}
+
+	{years.length === 0 ? (
+		<section class="empty-state">
+			<h2>暂无归档文章</h2>
+			<p>发布文章后，这里会自动按年份整理时间线。</p>
+		</section>
+	) : (
+		years.map((year) => {
+			const list = grouped.get(year) ?? [];
+			return (
+				<section class="archive-year-group">
+					<h2 class="archive-year">{year}</h2>
+					{list.map((post) => {
+						const mmdd = formatMonthDay(post.data.publishedAt ?? post.data.createdAt);
+						const cat = post.data.terms?.category?.[0];
+						return (
+							<a href={`/posts/${post.id}`} class="archive-row">
+								<div class="archive-row-left">
+									<span class="archive-date">{mmdd}</span>
+									<span class="archive-row-title">{post.data.title}</span>
+								</div>
+								{cat && <span class="archive-row-cat">{cat.label}</span>}
+							</a>
+						);
+					})}
+				</section>
+			);
+		})
+	)}
+</Base>

@@ -1,0 +1,97 @@
+---
+interface Props {
+	showReadingProgress: boolean;
+	showToc: boolean;
+	enableCodeCopy: boolean;
+}
+
+const { showReadingProgress, showToc, enableCodeCopy } = Astro.props;
+const shouldLoad = showReadingProgress || showToc || enableCodeCopy;
+---
+
+{shouldLoad && (
+	<script is:inline define:vars={{ showReadingProgress, showToc, enableCodeCopy }}>
+		(function () {
+			// 1. 为正文 h2/h3 注入与服务端 extractToc 一致的锚点 ID
+			var headings = [];
+			if (showToc) {
+				var nodes = document.querySelectorAll(".prose h2, .prose h3");
+				for (var i = 0; i < nodes.length; i++) {
+					var id = "heading-" + (i + 1);
+					if (!nodes[i].id) nodes[i].id = id;
+					headings.push(nodes[i]);
+				}
+			}
+
+			// 2. 阅读进度条 + TOC 滚动高亮
+			var bar = showReadingProgress ? document.getElementById("readingProgress") : null;
+			var tocLinks = showToc ? document.querySelectorAll(".toc-link") : [];
+
+			if (bar || tocLinks.length > 0) {
+				var ticking = false;
+				var update = function () {
+					ticking = false;
+					if (bar) {
+						var top = window.scrollY;
+						var height = document.documentElement.scrollHeight - window.innerHeight;
+						var pct = height > 0 ? Math.min(100, (top / height) * 100) : 0;
+						bar.style.width = pct + "%";
+						bar.classList.toggle("visible", top > 20);
+					}
+					if (tocLinks.length > 0 && headings.length > 0) {
+						var currentId = headings[0].id;
+						for (var j = 0; j < headings.length; j++) {
+							if (headings[j].getBoundingClientRect().top <= 130) {
+								currentId = headings[j].id;
+							}
+						}
+						for (var k = 0; k < tocLinks.length; k++) {
+							var active = tocLinks[k].getAttribute("href") === "#" + currentId;
+							tocLinks[k].classList.toggle("active", active);
+						}
+					}
+				};
+
+				window.addEventListener(
+					"scroll",
+					function () {
+						if (!ticking) {
+							ticking = true;
+							requestAnimationFrame(update);
+						}
+					},
+					{ passive: true },
+				);
+				update();
+			}
+
+			// 3. 代码块悬停极简复制按钮
+			if (enableCodeCopy) {
+				var blocks = document.querySelectorAll(".prose pre");
+				for (var b = 0; b < blocks.length; b++) {
+					(function (pre) {
+						var btn = document.createElement("button");
+						btn.type = "button";
+						btn.className = "code-copy-btn";
+						btn.textContent = "Copy";
+						btn.addEventListener("click", function () {
+							var code = pre.querySelector("code");
+							var text = code ? code.innerText : pre.innerText;
+							if (navigator.clipboard) {
+								navigator.clipboard.writeText(text).then(function () {
+									btn.textContent = "Copied";
+									btn.classList.add("copied");
+									setTimeout(function () {
+										btn.textContent = "Copy";
+										btn.classList.remove("copied");
+									}, 1600);
+								});
+							}
+						});
+						pre.appendChild(btn);
+					})(blocks[b]);
+				}
+			}
+		})();
+	</script>
+)}

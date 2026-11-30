@@ -1,0 +1,74 @@
+---
+import {
+	getEmDashEntry,
+	getSeoMeta,
+	getSiteSettingsWithCacheHint,
+} from "emdash";
+import { PortableText } from "emdash/ui";
+import Base from "../../layouts/Base.astro";
+import ArticleEnhancements from "../../components/ArticleEnhancements.astro";
+import { getThemeConfig } from "../../lib/theme";
+import { setPublicCacheHeaders } from "../../lib/cache";
+
+const { slug } = Astro.params;
+if (!slug) return Astro.rewrite("/404");
+
+const [entryRes, settingsRes, themeRes] = await Promise.all([
+	getEmDashEntry("pages", slug),
+	getSiteSettingsWithCacheHint(),
+	getThemeConfig(),
+]);
+
+if (Astro.cache?.enabled) {
+	Astro.cache.set(entryRes.cacheHint);
+	Astro.cache.set(settingsRes.cacheHint);
+	if (themeRes.cacheHint) Astro.cache.set(themeRes.cacheHint as never);
+}
+
+const page = entryRes.entry;
+if (!page) return Astro.rewrite("/404");
+
+const theme = themeRes.config;
+const siteTitle = settingsRes.data.title || "Serein";
+
+const seo = getSeoMeta(page, {
+	siteTitle,
+	siteUrl: Astro.url.origin,
+	path: `/pages/${slug}`,
+});
+
+setPublicCacheHeaders(Astro, {
+	maxAge: 60,
+	sMaxAge: 600,
+	swr: 86400,
+	isPreview: entryRes.isPreview,
+});
+---
+
+<Base
+	title={page.data.title}
+	pageTitle={seo.title}
+	description={seo.description}
+	canonical={seo.canonical}
+	image={seo.ogImage}
+	robots={seo.robots}
+	content={{ collection: "pages", id: page.data.id, slug }}
+	themeOverride={theme}
+>
+	<div class="article-shell">
+		<article>
+			<header class="article-header">
+				<h1 class="article-title" {...page.edit.title}>{page.data.title}</h1>
+			</header>
+			<div class="prose" {...page.edit.content}>
+				{page.data.content && <PortableText value={page.data.content} />}
+			</div>
+		</article>
+	</div>
+
+	<ArticleEnhancements
+		showReadingProgress={false}
+		showToc={false}
+		enableCodeCopy={theme.enableCodeCopy}
+	/>
+</Base>

@@ -1,0 +1,185 @@
+---
+import type { TaxonomyTerm } from "emdash";
+import type { SereinThemeConfig } from "../theme.config";
+
+interface MenuItem {
+	id: string;
+	label: string;
+	url: string;
+	target?: string;
+}
+
+interface SocialConfig {
+	github?: string;
+	x?: string;
+	twitter?: string;
+	email?: string;
+}
+
+interface Props {
+	siteTitle: string;
+	logoUrl?: string | null;
+	categories: TaxonomyTerm[];
+	menuItems: MenuItem[];
+	social?: SocialConfig | Record<string, string | undefined> | null;
+	theme: SereinThemeConfig;
+	currentPath: string;
+}
+
+const { siteTitle, logoUrl, categories, menuItems, social, theme, currentPath } = Astro.props;
+
+// 规范化路径用于高亮当前导航
+const normPath = currentPath.replace(/\/+$/, "") || "/";
+
+interface NavEntry {
+	label: string;
+	url: string;
+	target?: string;
+	isSecondary?: boolean;
+}
+
+const primaryLinks: NavEntry[] = [];
+const secondaryLinks: NavEntry[] = [];
+
+if (theme.navMode === "menu_only" && menuItems.length > 0) {
+	for (const item of menuItems) {
+		primaryLinks.push({ label: item.label, url: item.url, target: item.target });
+	}
+} else {
+	// auto_categories 模式：全部 + 后台分类直接上栏
+	primaryLinks.push({ label: "全部", url: "/" });
+	for (const cat of categories) {
+		primaryLinks.push({ label: cat.label, url: `/category/${cat.slug}` });
+	}
+
+	if (theme.showArchiveInNav) {
+		secondaryLinks.push({ label: "归档", url: "/archive", isSecondary: true });
+	}
+
+	// 将后台 primary 菜单中非重复的自定义页面（如「关于」）自动附加在末尾
+	const existingUrls = new Set([
+		...primaryLinks.map((l) => l.url.replace(/\/+$/, "") || "/"),
+		...secondaryLinks.map((l) => l.url.replace(/\/+$/, "") || "/"),
+	]);
+	for (const item of menuItems) {
+		const clean = item.url.replace(/\/+$/, "") || "/";
+		if (!existingUrls.has(clean)) {
+			secondaryLinks.push({ label: item.label, url: item.url, target: item.target, isSecondary: true });
+			existingUrls.add(clean);
+		}
+	}
+}
+
+// 解析后台社交设置（留空自动隐藏，最多展示 3 个）
+const rawSocial = (social ?? {}) as Record<string, string | undefined>;
+const githubUrl = rawSocial.github?.trim();
+const xUrl = (rawSocial.x || rawSocial.twitter)?.trim();
+const emailRaw = rawSocial.email?.trim();
+const emailHref = emailRaw
+	? emailRaw.startsWith("mailto:")
+		? emailRaw
+		: `mailto:${emailRaw}`
+	: undefined;
+
+const hasSocial = Boolean(githubUrl || xUrl || emailHref);
+---
+
+<header class="site-header">
+	<div class="header-inner">
+		<div class="header-left">
+			<a href="/" class="brand" aria-label={siteTitle}>
+				{logoUrl ? (
+					<img src={logoUrl} alt={siteTitle} class="brand-logo" loading="eager" decoding="async" />
+				) : (
+					<span class="brand-text">
+						<span class="brand-dot" aria-hidden="true"></span>
+						<span>{siteTitle}</span>
+					</span>
+				)}
+			</a>
+
+			<nav class="nav-links" aria-label="主导航">
+				{primaryLinks.map((item) => {
+					const targetPath = item.url.replace(/\/+$/, "") || "/";
+					const isActive = normPath === targetPath;
+					return (
+						<a
+							href={item.url}
+							class:list={["nav-link", { active: isActive }]}
+							target={item.target}
+							rel={item.target === "_blank" ? "noopener noreferrer" : undefined}
+						>
+							{item.label}
+						</a>
+					);
+				})}
+
+				{secondaryLinks.length > 0 && <span class="nav-divider" aria-hidden="true"></span>}
+
+				{secondaryLinks.map((item) => {
+					const targetPath = item.url.replace(/\/+$/, "") || "/";
+					const isActive = normPath === targetPath;
+					return (
+						<a
+							href={item.url}
+							class:list={["nav-link", { active: isActive }]}
+							target={item.target}
+							rel={item.target === "_blank" ? "noopener noreferrer" : undefined}
+						>
+							{item.label}
+						</a>
+					);
+				})}
+			</nav>
+		</div>
+
+		<div class="header-actions">
+			{hasSocial && (
+				<div class="social-links" aria-label="联系方式">
+					{githubUrl && (
+						<a href={githubUrl} target="_blank" rel="noopener noreferrer" class="social-btn" title="GitHub" aria-label="GitHub">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+								<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+								<path d="M9 18c-4.51 2-5-2-7-2" />
+							</svg>
+						</a>
+					)}
+					{xUrl && (
+						<a href={xUrl} target="_blank" rel="noopener noreferrer" class="social-btn" title="X" aria-label="X">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+								<path d="M4 4l11.733 16h4.267l-11.733-16z" />
+								<path d="M4 20l6.768-6.768m2.46-2.46L20 4" />
+							</svg>
+						</a>
+					)}
+					{emailHref && (
+						<a href={emailHref} class="social-btn" title="Email" aria-label="Email">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+								<rect width="20" height="16" x="2" y="4" rx="2" />
+								<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+							</svg>
+						</a>
+					)}
+				</div>
+			)}
+
+			{hasSocial && <span class="actions-divider" aria-hidden="true"></span>}
+
+			<button
+				type="button"
+				class="icon-btn"
+				id="themeToggleBtn"
+				title="切换深浅色模式"
+				aria-label="切换深浅色模式"
+			>
+				<svg id="themeIconSun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+					<circle cx="12" cy="12" r="4" />
+					<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" stroke-linecap="round" />
+				</svg>
+				<svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+					<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke-linecap="round" stroke-linejoin="round" />
+				</svg>
+			</button>
+		</div>
+	</div>
+</header>

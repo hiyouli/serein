@@ -1,0 +1,23 @@
+{
+	"name": "emdash-serein-blog",
+	"main": "./src/worker.ts",
+	"compatibility_date": "2026-02-24",
+	"compatibility_flags": ["nodejs_compat"],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "emdash-serein-db"
+			// 部署前请填写你在 Cloudflare 控制台创建的 D1 database_id
+			// "database_id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "MEDIA",
+			"bucket_name": "emdash-serein-media"
+		}
+	],
+	"triggers": {
+		"crons": ["* * * * *"]
+	}
+}

@@ -1,0 +1,103 @@
+---
+import { Image } from "emdash/ui";
+import type { ContentEntry } from "emdash";
+import type { Post } from "../../emdash-env";
+import type { SereinThemeConfig } from "../theme.config";
+import { estimateReadingTime, formatDate } from "../lib/content";
+
+interface Props {
+	posts: ContentEntry<Post>[];
+	theme: SereinThemeConfig;
+	nextCursor?: string;
+}
+
+const { posts, theme, nextCursor } = Astro.props;
+const isCompact = !theme.showCoverImages && !theme.showExcerpt;
+---
+
+{posts.length === 0 ? (
+	<section class="empty-state">
+		<h2>暂无文章</h2>
+		<p>你可以前往 EmDash 后台发布第一篇文章。</p>
+		<a href="/_emdash/admin/content/posts/new">前往后台写作 →</a>
+	</section>
+) : (
+	<div class="post-list">
+		{posts.map((post) => {
+			const dateStr = formatDate(post.data.publishedAt ?? post.data.createdAt);
+			const category = post.data.terms?.category?.[0];
+			const readingTime = theme.showReadingTime
+				? estimateReadingTime(post.data.content)
+				: null;
+			const hasCover = Boolean(theme.showCoverImages && post.data.featured_image);
+
+			if (isCompact) {
+				return (
+					<article class="post-item compact">
+						<div class="post-main">
+							{dateStr && (
+								<div class="post-meta">
+									<time datetime={dateStr}>{dateStr}</time>
+								</div>
+							)}
+							<h2 class="post-title" {...post.edit.title}>
+								<a href={`/posts/${post.id}`}>{post.data.title}</a>
+							</h2>
+						</div>
+						<div class="post-meta">
+							{category && (
+								<a href={`/category/${category.slug}`} class="post-category">
+									{category.label}
+								</a>
+							)}
+							{category && readingTime && <span class="meta-sep">/</span>}
+							{readingTime && <span>{readingTime}</span>}
+						</div>
+					</article>
+				);
+			}
+
+			return (
+				<article class:list={["post-item", { "has-cover": hasCover }]}>
+					<div>
+						<div class="post-meta">
+							{dateStr && <time datetime={dateStr}>{dateStr}</time>}
+							{dateStr && category && <span class="meta-sep">/</span>}
+							{category && (
+								<a href={`/category/${category.slug}`} class="post-category">
+									{category.label}
+								</a>
+							)}
+							{(dateStr || category) && readingTime && <span class="meta-sep">/</span>}
+							{readingTime && <span>{readingTime}</span>}
+						</div>
+
+						<h2 class="post-title" {...post.edit.title}>
+							<a href={`/posts/${post.id}`}>{post.data.title}</a>
+						</h2>
+
+						{theme.showExcerpt && post.data.excerpt && (
+							<p class="post-excerpt" {...post.edit.excerpt}>
+								{post.data.excerpt}
+							</p>
+						)}
+					</div>
+
+					{hasCover && post.data.featured_image && (
+						<a href={`/posts/${post.id}`} class="post-cover" aria-label={post.data.title} {...post.edit.featured_image}>
+							<Image image={post.data.featured_image} />
+						</a>
+					)}
+				</article>
+			);
+		})}
+	</div>
+)}
+
+{nextCursor && (
+	<nav class="pagination" aria-label="分页导航">
+		<a href={`?cursor=${encodeURIComponent(nextCursor)}`} class="pagination-link">
+			下一页 →
+		</a>
+	</nav>
+)}
