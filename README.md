@@ -19,10 +19,11 @@
   - 封面图、文章列表摘要、文章目录（TOC）、顶部阅读进度条、阅读时长、上下篇导航、代码块悬停复制按钮、EmDash 评论区、静默 `/rss.xml`、顶部导航模式（自动同步分类 / 纯菜单）均可独立启停；
   - 当文章无封面图且关闭列表摘要时，首页自动切换为利落的**单行杂志索引排版**（左日期、中标题、右分类与时长）。
 - **为 Cloudflare 免费版极致优化**：
+  - **内置 Worker 边缘 HTML 缓存（`caches.default`）**：在 [`src/worker.ts`](./src/worker.ts) 中原生接入 Cloudflare Cache API，公开页面直接从最近边缘节点返回（`X-Edge-Cache: HIT`），**0 次 D1 查询、0 毫秒 SSR 渲染**，大幅避免高并发下的 D1 跨洋排队并节省免费额度；后台 `/_emdash/*` 与管理员登录态自动绕过缓存，改完即见；
   - **前台零前端框架运行时**：纯 Astro SSR 输出 + 单份轻量原生 CSS；
   - **零外部字体阻塞**：精心调校的本地系统衬线 / 无衬线 / 等宽字体栈，字体加载 0 KB；
   - **彻底移除站内搜索开销**：减少不必要的 D1 全文检索查询；
-  - **边缘缓存 + D1 查询合并**：开启 D1 `session: "auto", coalesce: true`、页面 `Promise.all` 并行查询，并全面接入 EmDash `*WithCacheHint()` 与 Cloudflare CDN `s-maxage` / `stale-while-revalidate` 缓存头。
+  - **D1 查询合并 + 缓存提示**：开启 D1 `session: "auto", coalesce: true`、页面 `Promise.all` 并行查询，并全面接入 EmDash `*WithCacheHint()` 与 Cloudflare CDN `s-maxage` / `stale-while-revalidate` 缓存头。
 
 ---
 
@@ -76,8 +77,9 @@
    - `wrangler.jsonc`（或 `wrangler.toml`，保存着你现有的 D1/R2 绑定）
    - `package.json` 与锁文件
    - `src/worker.ts`、`src/live.config.ts`
-2. **精简 `astro.config.mjs`（可选但强烈推荐）**：
-   移除原模板中的 Google Fonts 外链配置，参考本仓库 [`astro.config.mjs`](./astro.config.mjs)。
+2. **精简 `astro.config.mjs` 并启用边缘缓存（强烈推荐）**：
+   - 移除原模板中的 Google Fonts 外链配置，参考本仓库 [`astro.config.mjs`](./astro.config.mjs)；
+   - 将 [`src/worker.ts`](./src/worker.ts) 中的 `caches.default` 边缘缓存逻辑合并到你原仓库的 `src/worker.ts`（注意保留你原文件已有的 `export { ... }` 导出项），可让公开页面速度提升数倍至数十倍。
 3. **替换前端主题代码**：
    先删除你原仓库 `src/` 下旧主题的 `components/`、`layouts/`、`pages/`、`styles/`、`utils/`，再将本仓库的以下内容复制到你原仓库的 `src/` 中：
    - `src/styles/`
