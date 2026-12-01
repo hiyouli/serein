@@ -1392,8 +1392,29 @@ document.documentElement.setAttribute("data-theme", theme);</code></pre>
       document.getElementById("simDrawer").classList.toggle("open");
     });
 
+    // 支持 URL 参数预览特定状态（例如 ?theme=light&view=article&cover=0&clean=1）
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("theme") === "light" || params.get("theme") === "dark") {
+      document.documentElement.setAttribute("data-theme", params.get("theme"));
+      syncThemeIcons();
+    }
+    if (params.get("cover") === "0") {
+      adminSettings.showCoverImages.enabled = false;
+    } else if (params.get("cover") === "1") {
+      adminSettings.showCoverImages.enabled = true;
+    }
+    if (params.get("clean") === "1") {
+      document.getElementById("simFab").classList.add("hidden");
+      document.getElementById("simDrawer").classList.add("hidden");
+    }
+
     renderSimToggles();
     applyAdminSettings();
+
+    const initialView = params.get("view");
+    if (initialView === "article" || initialView === "archive") {
+      switchView(initialView);
+    }
   </script>
 </body>
 </html>
