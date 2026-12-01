@@ -4,9 +4,28 @@ import {
 	type SereinThemeConfig,
 } from "../theme.config";
 
-export interface ThemeConfigResult {
-	config: SereinThemeConfig;
-	cacheHint?: Parameters<NonNullable<App.Locals["emdash"]> extends never ? never : (hint: unknown) => void>[0];
+type RawThemeSettings = Record<string, unknown>;
+
+/**
+ * 兼容 EmDash / SQLite / D1 中 boolean 字段的多种返回形态：
+ * - 字段未在后台创建（key 不存在）→ 使用代码默认值
+ * - 字段已创建但未勾选（false / 0 / "0" / "false" / null / undefined）→ 返回 false
+ * - 字段已勾选（true / 1 / "1" / "true"）→ 返回 true
+ */
+function readBool(data: RawThemeSettings, key: string, fallback: boolean): boolean {
+	if (!(key in data)) return fallback;
+	const v = data[key];
+	if (v === true || v === 1 || v === "1" || v === "true") return true;
+	if (v === false || v === 0 || v === "0" || v === "false" || v === null || v === undefined) {
+		return false;
+	}
+	return fallback;
+}
+
+function readHour(data: RawThemeSettings, key: string, fallback: number): number {
+	if (!(key in data)) return fallback;
+	const n = Number(data[key]);
+	return Number.isInteger(n) && n >= 0 && n <= 23 ? n : fallback;
 }
 
 /**
@@ -18,68 +37,37 @@ export async function getThemeConfig(): Promise<{
 	cacheHint?: unknown;
 }> {
 	try {
-		const { entry, cacheHint } = await getEmDashEntry("theme_settings", "default");
-		if (!entry) {
-			return { config: defaultThemeConfig, cacheHint };
+		const res = await getEmDashEntry("theme_settings" as never, "default");
+		const entry = res.entry as { data?: RawThemeSettings } | null | undefined;
+		if (!entry?.data) {
+			return { config: defaultThemeConfig, cacheHint: res.cacheHint };
 		}
 
 		const d = entry.data;
+		const navModeRaw = typeof d.nav_mode === "string" ? d.nav_mode.trim().toLowerCase() : "";
+
 		const config: SereinThemeConfig = {
 			navMode:
-				d.nav_mode === "menu_only" ? "menu_only" : defaultThemeConfig.navMode,
-			showArchiveInNav:
-				typeof d.show_archive_in_nav === "boolean"
-					? d.show_archive_in_nav
-					: defaultThemeConfig.showArchiveInNav,
-			showExcerpt:
-				typeof d.show_excerpt === "boolean"
-					? d.show_excerpt
-					: defaultThemeConfig.showExcerpt,
-			showCoverImages:
-				typeof d.show_cover_images === "boolean"
-					? d.show_cover_images
-					: defaultThemeConfig.showCoverImages,
-			showToc:
-				typeof d.show_toc === "boolean" ? d.show_toc : defaultThemeConfig.showToc,
-			showReadingProgress:
-				typeof d.show_reading_progress === "boolean"
-					? d.show_reading_progress
-					: defaultThemeConfig.showReadingProgress,
-			showReadingTime:
-				typeof d.show_reading_time === "boolean"
-					? d.show_reading_time
-					: defaultThemeConfig.showReadingTime,
-			enableComments:
-				typeof d.enable_comments === "boolean"
-					? d.enable_comments
-					: defaultThemeConfig.enableComments,
-			enableRss:
-				typeof d.enable_rss === "boolean"
-					? d.enable_rss
-					: defaultThemeConfig.enableRss,
-			showPostNav:
-				typeof d.show_post_nav === "boolean"
-					? d.show_post_nav
-					: defaultThemeConfig.showPostNav,
-			enableCodeCopy:
-				typeof d.enable_code_copy === "boolean"
-					? d.enable_code_copy
-					: defaultThemeConfig.enableCodeCopy,
-			dayStartHour:
-				typeof d.day_start_hour === "number" &&
-				d.day_start_hour >= 0 &&
-				d.day_start_hour <= 23
-					? d.day_start_hour
-					: defaultThemeConfig.dayStartHour,
-			nightStartHour:
-				typeof d.night_start_hour === "number" &&
-				d.night_start_hour >= 0 &&
-				d.night_start_hour <= 23
-					? d.night_start_hour
-					: defaultThemeConfig.nightStartHour,
+				navModeRaw === "menu_only"
+					? "menu_only"
+					: navModeRaw === "auto_categories"
+						? "auto_categories"
+						: defaultThemeConfig.navMode,
+			showArchiveInNav: readBool(d, "show_archive_in_nav", defaultThemeConfig.showArchiveInNav),
+			showExcerpt: readBool(d, "show_excerpt", defaultThemeConfig.showExcerpt),
+			showCoverImages: readBool(d, "show_cover_images", defaultThemeConfig.showCoverImages),
+			showToc: readBool(d, "show_toc", defaultThemeConfig.showToc),
+			showReadingProgress: readBool(d, "show_reading_progress", defaultThemeConfig.showReadingProgress),
+			showReadingTime: readBool(d, "show_reading_time", defaultThemeConfig.showReadingTime),
+			enableComments: readBool(d, "enable_comments", defaultThemeConfig.enableComments),
+			enableRss: readBool(d, "enable_rss", defaultThemeConfig.enableRss),
+			showPostNav: readBool(d, "show_post_nav", defaultThemeConfig.showPostNav),
+			enableCodeCopy: readBool(d, "enable_code_copy", defaultThemeConfig.enableCodeCopy),
+			dayStartHour: readHour(d, "day_start_hour", defaultThemeConfig.dayStartHour),
+			nightStartHour: readHour(d, "night_start_hour", defaultThemeConfig.nightStartHour),
 		};
 
-		return { config, cacheHint };
+		return { config, cacheHint: res.cacheHint };
 	} catch {
 		return { config: defaultThemeConfig };
 	}

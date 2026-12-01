@@ -12,7 +12,6 @@ interface Props {
 }
 
 const { posts, theme, nextCursor } = Astro.props;
-const isCompact = !theme.showCoverImages && !theme.showExcerpt;
 ---
 
 {posts.length === 0 ? (
@@ -30,6 +29,8 @@ const isCompact = !theme.showCoverImages && !theme.showExcerpt;
 				? estimateReadingTime(post.data.content)
 				: null;
 			const hasCover = Boolean(theme.showCoverImages && post.data.featured_image);
+			const hasExcerpt = Boolean(theme.showExcerpt && post.data.excerpt);
+			const isCompact = !hasCover && !hasExcerpt;
 
 			if (isCompact) {
 				return (

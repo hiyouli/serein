@@ -38,7 +38,6 @@ const {
 	themeOverride,
 } = Astro.props;
 
-// 并行查询站点设置、分类、主菜单与主题配置，压缩 Cloudflare D1 回源延迟
 const [settingsRes, categoriesRes, menuRes, themeRes] = await Promise.all([
 	getSiteSettingsWithCacheHint(),
 	getTaxonomyTermsWithCacheHint("category", { includeCounts: false }),
@@ -128,7 +127,7 @@ const nightStart = theme.nightStartHour;
 			logoUrl={settings.logo?.url}
 			categories={categories}
 			menuItems={menuItems}
-			social={settings.social}
+			social={settings.social as Record<string, string | undefined> | undefined}
 			theme={theme}
 			currentPath={Astro.url.pathname}
 		/>
@@ -139,7 +138,6 @@ const nightStart = theme.nightStartHour;
 
 		<Footer siteTitle={siteTitle} tagline={settings.tagline} />
 
-		<!-- 极简深浅色手动切换（永久记住偏好，直到再次点击） -->
 		<script is:inline>
 			(function () {
 				var btn = document.getElementById("themeToggleBtn");

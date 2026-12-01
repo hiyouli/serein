@@ -9,33 +9,24 @@ interface MenuItem {
 	target?: string;
 }
 
-interface SocialConfig {
-	github?: string;
-	x?: string;
-	twitter?: string;
-	email?: string;
-}
-
 interface Props {
 	siteTitle: string;
 	logoUrl?: string | null;
 	categories: TaxonomyTerm[];
 	menuItems: MenuItem[];
-	social?: SocialConfig | Record<string, string | undefined> | null;
+	social?: Record<string, string | undefined> | null;
 	theme: SereinThemeConfig;
 	currentPath: string;
 }
 
 const { siteTitle, logoUrl, categories, menuItems, social, theme, currentPath } = Astro.props;
 
-// 规范化路径用于高亮当前导航
 const normPath = currentPath.replace(/\/+$/, "") || "/";
 
 interface NavEntry {
 	label: string;
 	url: string;
 	target?: string;
-	isSecondary?: boolean;
 }
 
 const primaryLinks: NavEntry[] = [];
@@ -45,32 +36,38 @@ if (theme.navMode === "menu_only" && menuItems.length > 0) {
 	for (const item of menuItems) {
 		primaryLinks.push({ label: item.label, url: item.url, target: item.target });
 	}
+	const hasArchive = primaryLinks.some(
+		(l) => (l.url.replace(/\/+$/, "") || "/") === "/archive",
+	);
+	if (theme.showArchiveInNav && !hasArchive) {
+		secondaryLinks.push({ label: "归档", url: "/archive" });
+	}
 } else {
-	// auto_categories 模式：全部 + 后台分类直接上栏
 	primaryLinks.push({ label: "全部", url: "/" });
 	for (const cat of categories) {
 		primaryLinks.push({ label: cat.label, url: `/category/${cat.slug}` });
 	}
 
 	if (theme.showArchiveInNav) {
-		secondaryLinks.push({ label: "归档", url: "/archive", isSecondary: true });
+		secondaryLinks.push({ label: "归档", url: "/archive" });
 	}
 
-	// 将后台 primary 菜单中非重复的自定义页面（如「关于」）自动附加在末尾
-	const existingUrls = new Set([
+	// 将后台 primary 菜单中非重复且非 /posts、/ 的自定义页面（如「关于」）附加在末尾
+	const ignoredUrls = new Set([
+		"/",
+		"/posts",
 		...primaryLinks.map((l) => l.url.replace(/\/+$/, "") || "/"),
 		...secondaryLinks.map((l) => l.url.replace(/\/+$/, "") || "/"),
 	]);
 	for (const item of menuItems) {
 		const clean = item.url.replace(/\/+$/, "") || "/";
-		if (!existingUrls.has(clean)) {
-			secondaryLinks.push({ label: item.label, url: item.url, target: item.target, isSecondary: true });
-			existingUrls.add(clean);
+		if (!ignoredUrls.has(clean)) {
+			secondaryLinks.push({ label: item.label, url: item.url, target: item.target });
+			ignoredUrls.add(clean);
 		}
 	}
 }
 
-// 解析后台社交设置（留空自动隐藏，最多展示 3 个）
 const rawSocial = (social ?? {}) as Record<string, string | undefined>;
 const githubUrl = rawSocial.github?.trim();
 const xUrl = (rawSocial.x || rawSocial.twitter)?.trim();
